@@ -9,8 +9,8 @@ const finance=readFileSync(new URL('../app/product/page.tsx',import.meta.url),'u
 test('homepage presents both independent choices',()=>{
  assert.match(home,/href="\/experience"/);
  assert.match(home,/href="\/product"/);
- assert.match(home,/Describe my existing experience/);
- assert.match(home,/Try a financial skills exercise/);
+ assert.match(home,/Describe my experience/);assert.match(home,/Describe mi experiencia/);
+ assert.match(home,/Optional finance practice/);assert.match(home,/Práctica financiera opcional/);
 });
 test('experience form includes four inclusive contexts in both languages',()=>{
  for(const example of ['University project:','Internship:','Operations:','Family business:','Proyecto universitario:','Prácticas:','Operaciones:','Negocio familiar:'])assert(page.includes(example),example);
@@ -38,8 +38,8 @@ test('optional job context and candidate-controlled skill choices remain clearly
  assert.match(page,/toggleSkill/);
  assert.match(page,/suggestTransferableSkills\(form,targetJob,lang\)/);
  assert.match(page,/approvedSkillLines\(suggestions,selectedSkillIds,lang,targetJob\)/);
- assert.match(page,/No necesitas presentar documentos ni pruebas/);
- assert.match(page,/You do not need supporting documents or proof/);
+ assert.match(page,/La evidencia es voluntaria/);assert.match(page,/Puedes dejar la evidencia en blanco/);assert.match(page,/consideración equivalente aún no se ha verificado/);
+ assert.match(page,/Supporting evidence is voluntary/);assert.match(page,/You may leave evidence blank/);assert.match(page,/equivalent consideration has not been verified/);
 });
 
 test('final persona refinement explains candidate selection and interview practice bilingually',()=>{
