@@ -1,5 +1,5 @@
 'use client';
-import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useState,useCallback,type ReactNode} from 'react';
 export type Week15Lang='en'|'es';
 type LanguageContext={lang:Week15Lang;setLang:(lang:Week15Lang)=>void};
 const Context=createContext<LanguageContext|undefined>(undefined);
@@ -15,7 +15,7 @@ export function Week15LanguageProvider({children}:{children:ReactNode}){
    } catch { /* Persisted preference is optional; Spanish is the new-visitor default. */ }
  },[]);
  useEffect(()=>{document.documentElement.lang=lang;},[lang]);
- const change=(value:Week15Lang)=>{setLang(value);try{window.localStorage.setItem(KEY,value);}catch{ /* usable without storage */ }};
+ const change=useCallback((value:Week15Lang)=>{setLang(value);try{window.localStorage.setItem(KEY,value);}catch{ /* usable without storage */ }},[]);
  return <Context.Provider value={{lang,setLang:change}}>{children}</Context.Provider>;
 }
 export function useWeek15Language(){const ctx=useContext(Context);if(!ctx)throw new Error('Week15LanguageProvider missing');return ctx;}
