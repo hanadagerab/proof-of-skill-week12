@@ -46,7 +46,7 @@ const translations={
 import {useWeek15Language} from '../week15/language';
 const rows:[keyof Pick<ExperienceInput,'activity'|'decisions'|'support'|'limits'>,number][]=[['activity',420],['decisions',360],['support',360],['limits',360]];
 export default function ExperiencePage(){
- const {lang,setLang}=useWeek15Language();
+ const {lang}=useWeek15Language();
  const [form,setForm]=useState<ExperienceInput>(defaults);
  const [targetJob,setTargetJob]=useState<TargetJob>('unspecified');
  const [selectedSkillIds,setSelectedSkillIds]=useState<string[]>([]);
@@ -78,7 +78,7 @@ export default function ExperiencePage(){
   try{draft=consumeTemporaryDraft(window.sessionStorage);}catch{return;}
   if(!draft)return;
   setForm(draft.form);
-  setLang(draft.lang);
+  // The shared language preference remains authoritative on return.
   setTargetJob(draft.targetJob);
   const rebuilt=draft.generated?buildExperienceSummary(draft.form):null;
   if(rebuilt?.ok){
@@ -86,9 +86,7 @@ export default function ExperiencePage(){
    setBullet(draft.bullet||rebuilt.summary.resumeBullet);
    setSelectedSkillIds(draft.selectedSkillIds);
   }
-  setMessage(draft.lang==='es'
-   ? 'Se restauró un borrador temporal en esta pestaña y se eliminó del almacenamiento temporal. Revísalo antes de reutilizarlo.'
-   : 'A temporary draft was restored in this browser tab and removed from temporary storage. Review it before reuse.');
+  setMessage('draft-restored');
  },[]);
  const t=translations[lang];
  function update<K extends keyof ExperienceInput>(key:K,value:ExperienceInput[K]){
@@ -149,8 +147,8 @@ export default function ExperiencePage(){
  const labelCls='block text-sm font-bold text-slate-800';
  const inputCls='mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 focus-visible:outline-3 focus-visible:outline-[#197a84]';
  return <main lang={lang} className="mx-auto max-w-5xl px-4 sm:px-6 py-8 md:py-12">
-  <nav aria-label="Breadcrumb" className="flex items-center justify-between gap-4"><Link href="/" className="text-sm font-bold text-[#197a84] hover:underline">← {t.cancel}</Link></nav>
-  <div className="mt-9"><span className="eyebrow">PROOF-OF-SKILL / WEEK 13</span><h1 className="mt-3 text-4xl md:text-5xl font-black tracking-tight text-slate-900">{t.header}</h1><p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">{t.sub}</p></div>
+  <nav aria-label={lang==='es'?'Ruta de navegación':'Breadcrumb'} className="flex items-center justify-between gap-4"><Link href="/" className="text-sm font-bold text-[#197a84] hover:underline">← {t.cancel}</Link></nav>
+  <div className="mt-9"><span className="eyebrow">PROOF-OF-SKILL / {lang==='es'?'SEMANA 13':'WEEK 13'}</span><h1 className="mt-3 text-3xl md:text-5xl font-black tracking-tight text-slate-900">{t.header}</h1><p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">{t.sub}</p></div>
   <section aria-labelledby="experience-account-heading" className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm">
    <div className="flex flex-wrap items-center justify-between gap-4">
     <div>
@@ -199,7 +197,7 @@ export default function ExperiencePage(){
    </aside>
   </section>
   {error&&<p role="alert" className="mt-6 rounded-xl bg-rose-100 p-4 font-semibold text-rose-900">{error}</p>}
-  {message&&<p role="status" className="mt-6 rounded-xl bg-teal-50 p-4 font-semibold text-teal-950">{message}</p>}
+  {message&&<p role="status" className="mt-6 rounded-xl bg-teal-50 p-4 font-semibold text-teal-950">{message==='draft-restored'?t.authRecovered:message}</p>}
   {generated&&<section aria-labelledby="review-head" className="surface mt-8 p-5 md:p-8 border-t-4 border-t-[#197a84]">
    <div className="eyebrow">{t.review}</div><h2 id="review-head" ref={reviewRef} tabIndex={-1} className="mt-3 text-2xl font-black">{lang==='es'?'Tu resumen, bajo tu control':'Your summary, under your control'}</h2><p className="mt-2 text-sm text-slate-600">{t.editReady}</p>
    <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50 p-4"><span className="text-xs font-bold tracking-wide text-teal-900">{t.label}</span></div>
@@ -218,6 +216,6 @@ export default function ExperiencePage(){
    </div>
    <p className="mt-4 text-xs text-slate-500">{t.saveNote}</p>
   </section>}
-  <div className="mt-10 text-center text-xs text-slate-500">Proof-of-Skill · Your experience is self-reported. No automatic sharing or hiring decisions. · <Link href="/product" className="underline">Financial exercise</Link></div>
+  <div className="mt-10 text-center text-xs text-slate-500">Proof-of-Skill · {lang==='es'?'Tu experiencia es autodeclarada. Sin envío automático ni decisiones de contratación.':'Your experience is self-reported. No automatic sharing or hiring decisions.'} · <Link href="/product" className="underline">{lang==='es'?'Ejercicio financiero':'Financial exercise'}</Link></div>
  </main>;
 }
