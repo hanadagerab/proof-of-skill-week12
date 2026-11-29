@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const ui=read('app/week15/distribution-ui.tsx'),data=JSON.parse(read('app/week15/distribution-content.json'));
-const layout=read('app/layout.tsx');
+const layout=read('app/site-chrome.tsx');
 test('Week 15 presents three distinct content series',()=>{
  for(const name of ['Beyond the CV','Evidence in Action','The Human Standard'])assert.ok(ui.includes(name),name);
 });
@@ -28,7 +28,7 @@ test('candidate protections and missing evidence are clearly stated',()=>{
  }
 });
 test('Week 15 remains linked from existing root navigation',()=>{
- assert.match(layout,/href="\/week15"/);
+ assert.match(layout,/\['\/week15',/);assert.match(layout,/href=\{href\}/);
  assert.match(ui,/href="\/employer-pilot"/);
 });
 test('public editorial pages contain no direct Auth, Supabase or database dependency',()=>{
