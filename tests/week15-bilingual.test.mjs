@@ -9,7 +9,7 @@ test('one existing Week 15 provider persists language and defaults to Spanish',(
  assert.match(l,/useState<Week15Lang>\('es'\)/);
  assert.match(l,/proof-of-skill-week15-language/);
  assert.match(l,/localStorage/);assert.match(l,/saved==='en'\?'en':'es'/);
- assert.match(layout,/Week15LanguageProvider/);assert.match(layout,/Week15LanguageSwitch/);
+ const global=read('app/layout.tsx'),chrome=read('app/site-chrome.tsx');assert.match(global,/<Week15LanguageProvider>/);assert.equal((chrome.match(/<Week15LanguageSwitch\/>/g)||[]).length,1);assert.doesNotMatch(layout,/<Week15LanguageProvider|<Week15LanguageSwitch/);assert.match(l,/proof-of-skill-language/);assert.match(l,/localStorage.setItem\(KEY,value\)/);assert.match(l,/document.documentElement.lang=lang/);
 });
 test('the integrated four routes consume the same shared language context',()=>{
  for(const p of ['page.tsx','carousel/page.tsx','evidence/page.tsx'])assert.match(read(root+p),/Week15(Landing|Carousel|Evidence)/);
