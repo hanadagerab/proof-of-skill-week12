@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useWeek15Language} from '../week15/language';
 import {localizeSummary,categoryLabel} from './locale';
 import {classify,type EvidenceInput,type EvidenceSummary} from '@/lib/engine';
@@ -25,12 +25,25 @@ export default function Product(){
  const [userId,setUserId]=useState<string|null>(null);
  const [history,setHistory]=useState<Array<{id:string;created_at:string;summary:EvidenceSummary}>>([]);
  const sb=getSupabase();
- useEffect(()=>{if(!sb)return;sb.auth.getUser().then(({data})=>setUserId(data.user?.id??null));const {data:listener}=sb.auth.onAuthStateChange((_event,session)=>setUserId(session?.user.id??null));return ()=>listener.subscription.unsubscribe()},[sb]);
+ const owner=useRef<string|null>(null),generation=useRef(0);
+ useEffect(()=>{
+  if(!sb)return;
+  let active=true;
+  const {data:listener}=sb.auth.onAuthStateChange((_event,session)=>{
+   if(!active)return;
+   const next=session?.user.id??null,previous=owner.current;
+   if(previous===next)return;
+   owner.current=next;generation.current++;
+   setUserId(next);setHistory([]);setSaved(false);setError('');setMessage('');
+   if(previous!==null){setForm({...initial});setGenerated(null);}
+  });
+  return ()=>{active=false;generation.current++;listener.subscription.unsubscribe();};
+ },[sb]);
  function update(next:(f:EvidenceInput)=>EvidenceInput){setForm(next);setGenerated(null);setSaved(false);setMessage(t("Inputs changed. Generate a new summary before saving."));setError('');}
  async function login(){if(!sb)return;const {error:e}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/product'}});if(e)setError(t('Unable to complete the request.'))}
- async function load(){if(!sb||!userId)return;const {data,error:e}=await sb.from('submissions').select('id,created_at,summary').eq('user_id',userId).order('created_at',{ascending:false}).limit(10);if(e){setError(e.message);return}setHistory((data??[]) as typeof history)}
+ async function load(){if(!sb||!userId||owner.current!==userId)return;const epoch=generation.current;const {data,error:e}=await sb.from('submissions').select('id,created_at,summary').eq('user_id',userId).order('created_at',{ascending:false}).limit(10);if(epoch!==generation.current||owner.current!==userId)return;if(e){setError(t('Unable to complete the request.'));return}setHistory((data??[]) as typeof history)}
  function generate(){setError('');setMessage('');const parsed=inputSchema.safeParse(form);if(!parsed.success){setError(lang==='es'?'Revisa los valores numéricos y las notas (máximo 1200 caracteres).':parsed.error.issues.map(i=>i.message).join('; '));setGenerated(null);return}const input={...parsed.data};const summary=classify(input);setGenerated({input,summary});setSaved(false);setMessage(t("Summary generated — not saved yet."));}
- async function save(){if(!sb||!userId||!generated){setError(t("Sign in and generate a summary before saving. Nothing has been saved."));return;}const record=buildSubmissionRecord(userId,generated.input,generated.summary);const {error:e}=await sb.from('submissions').insert(record);if(e){setError(t('Unable to complete the request.'));return}setError('');setSaved(true);setMessage(t("Summary saved privately to your account. It has not been sent to an employer."));await load();}
+ async function save(){if(!sb||!userId||owner.current!==userId||!generated){setError(t("Sign in and generate a summary before saving. Nothing has been saved."));return;}const epoch=generation.current;const record=buildSubmissionRecord(userId,generated.input,generated.summary);const {error:e}=await sb.from('submissions').insert(record);if(epoch!==generation.current||owner.current!==userId)return;if(e){setError(t('Unable to complete the request.'));return}setError('');setSaved(true);setMessage(t("Summary saved privately to your account. It has not been sent to an employer."));await load();}
  function setN(key:'revenue'|'cost'|'claimedMargin',v:string){update(f=>({...f,[key]:numberOrNull(v)}));}
  const result=generated?localizeSummary(generated.summary,lang):undefined;
  return <main className="max-w-6xl mx-auto px-5 py-12">
@@ -50,6 +63,6 @@ export default function Product(){
   </div>
   {error&&<p role="alert" className="mt-5 p-4 bg-rose-100 text-rose-900 rounded-xl">{error}</p>}{message&&<p role="status" className="mt-5 p-4 bg-teal-100 text-teal-900 rounded-xl">{message}</p>}
   <section className="surface p-6 mt-7"><h2 className="text-xl font-bold">{t("What happens next?")}</h2><div className="text-sm text-slate-700 mt-3 space-y-2"><p><strong>{t("Private storage:")}</strong>{t(" Saving stores the submission under your authenticated account; only you can retrieve it through this MVP’s owner-only access policy.")}</p><p><strong>{t("No automatic employer sharing:")}</strong>{t(" Saving does not send anything to an employer, and this MVP does not provide employer access.")}</p><p><strong>{t("Human process:")}</strong>{t(" Any sharing or evaluation outside this application needs a separate human process. An evaluator must inspect the actual evidence and independently make hiring decisions.")}</p><p><strong>{t("Not a verdict:")}</strong>{t(" Neither a mathematically consistent submission nor an unresolved inconsistency establishes overall competence or suitability.")}</p></div></section>
-  <section className="surface p-6 mt-7"><h2 className="text-xl font-bold">{t("My saved evidence summaries")}</h2><p className="text-sm text-slate-500 mt-2">{t("Only your signed-in account can retrieve these records under the database Row Level Security policy.")}</p><button className="btn outline mt-4" onClick={load} disabled={!userId||!sb}>{t("Load my saved summaries")}</button><div className="mt-4 space-y-2">{history.map(h=><div key={h.id} className="p-3 border rounded-xl text-sm">{new Date(h.created_at).toLocaleString(lang==='es'?'es-MX':'en-MX')} · {localizeSummary(h.summary,lang).status}</div>)}</div></section>
+  <section className="surface p-6 mt-7"><h2 className="text-xl font-bold">{t("My saved evidence summaries")}</h2><p className="text-sm text-slate-500 mt-2">{t("Only your signed-in account can retrieve these records under the database Row Level Security policy.")}</p><button className="btn outline mt-4" onClick={load} disabled={!userId||!sb}>{t("Load my saved summaries")}</button><div className="mt-4 space-y-2">{userId&&history.map(h=><div key={h.id} className="p-3 border rounded-xl text-sm">{new Date(h.created_at).toLocaleString(lang==='es'?'es-MX':'en-MX')} · {localizeSummary(h.summary,lang).status}</div>)}</div></section>
  </main>;
 }
